@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Voting App</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .option-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .option-input input {
+            flex: 1;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .btn-danger:hover {
+            background: #ff3838;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .poll-display {
+            display: none;
+        }
+
+        .poll-display.active {
+            display: block;
+        }
+
+        .poll-question {
+            color: #333;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+        }
+
+        .poll-id {
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+
+        .votes-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .vote-option {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .vote-option label {
+            flex: 0 0 auto;
+            margin: 0;
+            min-width: 100px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .vote-option input[type="radio"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            margin: 0;
+        }
+
+        .status-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        .poll-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .poll-item {
+            padding: 15px;
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .poll-info {
+            flex: 1;
+        }
+
+        .poll-info-title {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .poll-info-id {
+            color: #999;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .copy-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: #e0e0e0;
+            color: #333;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #d0d0d0;
+        }
+
+        .active-polls {
+            display: none;
+        }
+
+        .active-polls.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .poll-question {
+                font-size: 18px;
+            }
+
+            .option-input {
+                flex-direction: column;
+            }
+
+            .poll-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗳️ Real-Time Voting App</h1>
+        <p class="subtitle">Create polls and vote in real-time</p>
+
+        <!-- Create Poll Section -->
+        <div class="section">
+            <div class="section-title">Create New Poll</div>
+            <div class="form-group">
+                <label for="question">Poll Question</label>
+                <textarea id="question" placeholder="Enter your poll question..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Options</label>
+                <div class="options-container" id="optionsContainer">
+                    <div class="option-input">
+                        <input type="text" class="option-input-field" placeholder="Option 1">
+                    </div>
+                    <div class="option-input">
+                        <input type="text" class="option-input-field" placeholder="Option 2">
+                    </div>
+                </div>
+                <button class="btn-secondary btn-small" onclick="addOption()">+ Add Option</button>
+            </div>
+
+            <button class="btn-primary" onclick="createPoll()">Create Poll</button>
+            <div id="createStatus" class="status-message"></div>
+        </div>
+
+        <!-- Active Polls Section -->
+        <div class="section active-polls" id="activePollsSection">
+            <div class="section-title">Active Polls</div>
+            <div class="poll-list" id="pollsList"></div>
+        </div>
+
+        <!-- Poll Display Section -->
+        <div class="section poll-display" id="pollDisplay">
+            <div class="poll-question">
+                <span id="pollQuestionText"></span>
+                <div class="poll-id">Poll ID: <span id="pollIdDisplay"></span></div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="pollChart"></canvas>
+            </div>
+
+            <div class="votes-container" id="votesContainer"></div>
+
+            <button class="btn-primary btn-small" onclick="submitVote()">Submit Vote</button>
+            <button class="btn-secondary btn-small" onclick="disconnectPoll()" style="margin-top: 10px;">Back to Home</button>
+
+            <div id="voteStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentPollId = null;
+        let currentWebSocket = null;
+        let currentPollData = null;
+        let pollChart = null;
+        let activePollsMap = {};
+
+        async function createPoll() {
+            const question = document.getElementById("question").value.trim();
+            const optionInputs = document.querySelectorAll(".option-input-field");
+            const options = Array.from(optionInputs)
+                .map(input => input.value.trim())
+                .filter(val => val);
+
+            const statusDiv = document.getElementById("createStatus");
+
+            if (!question) {
+                statusDiv.textContent = "Please enter a poll question";
+                statusDiv.className = "status-message error";
+                return;
+            }
+
+            if (options.length < 2) {
+                statusDiv.textContent = "Please enter at least 2 options";
+                statusDiv.className = "status-message error";
+                return;
+            }
+
+            if (new Set(options).size !== options.length) {
+                statusDiv.textContent = "Options must be unique";
+                statusDiv.className = "status-message error";
+                return;
+            }
+
+            try {
+                statusDiv.textContent = "Creating poll...";
+                statusDiv.className = "status-message info";
+
+                const response = await fetch("/polls", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question, options })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to create poll");
+                }
+
+                const poll = await response.json();
+
+                // Clear form
+                document.getElementById("question").value = "";
+                document.querySelectorAll(".option-input-field").forEach(input => input.value = "");
+                resetToDefaultOptions();
+
+                statusDiv.textContent = "Poll created successfully!";
+                statusDiv.className = "status-message success";
+
+                // Add to active polls
+                activePollsMap[poll.id] = poll;
+                updateActivePollsList();
+
+                // Connect to poll
+                setTimeout(() => connectToPoll(poll.id), 500);
+            } catch (error) {
+                console.error("Error creating poll:", error);
+                statusDiv.textContent = "Error creating poll: " + error.message;
+                statusDiv.className = "status-message error";
+            }
+        }
+
+        function addOption() {
+            const container = document.getElementById("optionsContainer");
+            const count = container.children.length + 1;
+            const div = document.createElement("div");
+            div.className = "option-input";
+            div.innerHTML = `
+                <input type="text" class="option-input-field" placeholder="Option ${count}">
+                <button class="btn-danger btn-small" onclick="this.parentElement.remove()">Remove</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function resetToDefaultOptions() {
+            const container = document.getElementById("optionsContainer");
+            container.innerHTML = `
+                <div class="option-input">
+                    <input type="text" class="option-input-field" placeholder="Option 1">
+                </div>
+                <div class="option-input">
+                    <input type="text" class="option-input-field" placeholder="Option 2">
+                </div>
+            `;
+        }
+
+        function updateActivePollsList() {
+            const pollsList = document.getElementById("pollsList");
+            const section = document.getElementById("activePollsSection");
+
+            if (Object.keys(activePollsMap).length === 0) {
+                section.classList.remove("show");
+                return;
+            }
+
+            section.classList.add("show");
+            pollsList.innerHTML = Object.values(activePollsMap).map(poll => `
+                <div class="poll-item">
+                    <div class="poll-info">
+                        <div class="poll-info-title">${escapeHtml(poll.question)}</div>
+                        <div class="poll-info-id">ID: ${poll.id}</div>
+                    </div>
+                    <div>
+                        <button class="copy-btn" onclick="copyToClipboard('${poll.id}')">Copy ID</button>
+                        <button class="btn-secondary btn-small" onclick="connectToPoll('${poll.id}')">View</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Poll ID copied to clipboard!");
+            }).catch(err => {
+                console.error("Failed to copy:", err);
+            });
+        }
+
+        function connectToPoll(pollId) {
+            if (currentWebSocket) {
+                currentWebSocket.close();
+            }
+
+            currentPollId = pollId;
+
+            // Fetch poll details
+            fetch(`/polls/${pollId}`)
+                .then(res => {
+                    if (!res.ok) throw new Error("Poll not found");
+                    return res.json();
+                })
+                .then(poll => {
+                    currentPollData = poll;
+                    updatePollDisplay();
+                    connectWebSocket(pollId);
+                })
+                .catch(error => {
+                    console.error("Error fetching poll:", error);
+                    alert("Failed to fetch poll: " + error.message);
+                });
+        }
+
+        function connectWebSocket(pollId) {
+            const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+            const wsUrl = `${protocol}//${window.location.host}/ws/${pollId}`;
+
+            currentWebSocket = new WebSocket(wsUrl);
+
+            currentWebSocket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                currentPollData.options = data.options;
+                updateChart();
+            };
+
+            currentWebSocket.onerror = (error) => {
+                console.error("WebSocket error:", error);
+            };
+
+            currentWebSocket.onclose = () => {
+                console.log("WebSocket closed");
+            };
+        }
+
+        function updatePollDisplay() {
+            document.getElementById("pollQuestionText").textContent = currentPollData.question;
+            document.getElementById("pollIdDisplay").textContent = currentPollData.id;
+
+            const votesContainer = document.getElementById("votesContainer");
+            votesContainer.innerHTML = currentPollData.options.map(option => `
+                <div class="vote-option">
+                    <input type="radio" name="vote" value="${option.id}" id="option_${option.id}">
+                    <label for="option_${option.id}">${escapeHtml(option.label)}</label>
+                </div>
+            `).join("");
+
+            document.getElementById("pollDisplay").classList.add("active");
+
+            initializeChart();
+        }
+
+        function initializeChart() {
+            const ctx = document.getElementById("pollChart").getContext("2d");
+
+            const labels = currentPollData.options.map(opt => opt.label);
+            const data = currentPollData.options.map(opt => opt.votes);
+
+            if (pollChart) {
+                pollChart.destroy();
+            }
+
+            pollChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Votes",
+                        data: data,
+                        backgroundColor: [
+                            "#667eea",
+                            "#764ba2",
+                            "#f093fb",
+                            "#4facfe",
+                            "#00f2fe",
+                            "#43e97b",
+                            "#fa709a",
+                            "#fee140"
+                        ],
+                        borderColor: "#fff",
+                        borderWidth: 2,
+                        borderRadius: 6,
+                        barPercentage: 0.7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: "y",
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            },
+                            grid: {
+                                color: "#f0f0f0"
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (pollChart) {
+                const data = currentPollData.options.map(opt => opt.votes);
+                pollChart.data.datasets[0].data = data;
+                pollChart.update();
+            }
+        }
+
+        async function submitVote() {
+            const selectedOption = document.querySelector("input[name='vote']:checked");
+
+            if (!selectedOption) {
+                const statusDiv = document.getElementById("voteStatus");
+                statusDiv.textContent = "Please select an option";
+                statusDiv.className = "status-message error";
+                return;
+            }
+
+            try {
+                const response = await fetch(`/polls/${currentPollId}/vote`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ option_id: selectedOption.value })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to submit vote");
+                }
+
+                const statusDiv = document.getElementById("voteStatus");
+                statusDiv.textContent = "Vote submitted successfully!";
+                statusDiv.className = "status-message success";
+
+                // Unselect radio button
+                selectedOption.checked = false;
+
+                setTimeout(() => {
+                    statusDiv.textContent = "";
+                    statusDiv.className = "status-message";
+                }, 2000);
+            } catch (error) {
+                console.error("Error submitting vote:", error);
+                const statusDiv = document.getElementById("voteStatus");
+                statusDiv.textContent = "Error submitting vote: " + error.message;
+                statusDiv.className = "status-message error";
+            }
+        }
+
+        function disconnectPoll() {
+            if (currentWebSocket) {
+                currentWebSocket.close();
+            }
+            currentPollId = null;
+            currentPollData = null;
+            document.getElementById("pollDisplay").classList.remove("active");
+            document.getElementById("voteStatus").textContent = "";
+            document.getElementById("voteStatus").className = "status-message";
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Initialize
+        resetToDefaultOptions();
+    </script>
+</body>
+</html>
